@@ -14,3 +14,4 @@ Laboratórios e anotações técnicas baseadas em topologias de rede, roteamento
 |---|---|---|---|
 | 01 | [IP e rota padrão](01-mikrotik-redes-basicas/01-ip-rota-padrao/) | MikroTik: IP via CLI e rota padrão | Concluído |
 | 02 | [Senha e usuários](01-mikrotik-redes-basicas/02-usuarios-senha/) | MikroTik: senha do admin e grupos de acesso | Concluído |
+| 03 | [Ajustando hora](01-mikrotik-redes-basicas/02-usuarios-senha/) | MikroTik: Ajustando hora pelo NTP | Concluído |
