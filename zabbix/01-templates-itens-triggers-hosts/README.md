@@ -7,6 +7,7 @@ Monitoramento montado do zero no Zabbix: templates, itens, triggers, host, gráf
 | Template | Criado o template de monitoramento de SSH | `prints/template-ssh-configuracao.png`, `prints/template-ssh-tags.png`, `prints/template-ssh-lista.png` |
 | Item | Criado o item que verifica se o serviço SSH responde | `prints/item-ssh-configuracao.png`, `prints/item-ssh-tags.png`, `prints/item-ssh-lista.png` |
 | Mapeamento de valor | Criado o mapeamento `0 = Down` e `1 = Up` e aplicado ao item | `prints/template-ssh-value-mapping.png`, `prints/item-ssh-mapeamento.png` |
+| Trigger | Criada a trigger que dispara quando o SSH fica inativo por 3 coletas consecutivas | `prints/trigger-ssh-configuracao.png`, `prints/trigger-ssh-expressao.png`, `prints/trigger-ssh-tags.png`, `prints/trigger-ssh-lista.png` |
 
 ## Template: monitoramento de SSH
 
@@ -79,3 +80,29 @@ Nome do mapeamento: `Status Serviço`.
 Depois de criado, voltei ao item, selecionei o mapeamento no campo **Value mapping** e atualizei.
 
 ![Item com o mapeamento aplicado](prints/item-ssh-mapeamento.png)
+
+## Trigger: serviço SSH inativo
+
+A trigger é o disparo/alerta gerado quando uma condição é atingida. Ela é criada no template com base em um item já existente. Enquanto o SSH estiver respondendo (`1`), nada acontece; quando falhar (`0`) de forma consecutiva, o Zabbix gera um problema com nível de severidade.
+
+Caminho: **Data collection > Templates > Status SSH > Triggers > Create trigger**.
+
+| Campo | Valor | Para que serve |
+|---|---|---|
+| Name | `O serviço do SSH está inativo em {HOST.NAME}` | Nome do alerta. `{HOST.NAME}` é uma macro nativa substituída pelo nome do host |
+| Event name | (mesmo do Name) | Nome do evento gerado |
+| Severity | `Average` (Média) | Nível de criticidade do problema |
+| Expression | `max(/Status SSH/net.tcp.service[ssh],#3)=0` | Condição para disparar o alerta |
+| Allow manual close | Marcado | Permite encerrar o problema manualmente |
+| Enabled | Marcado | Mantém a trigger ativa |
+| Tags | `SSH` = `Down` | Etiqueta usada para filtrar e correlacionar eventos |
+
+A expressão usa a função `max` sobre as últimas 3 coletas (`#3` é o contador de valores consecutivos). Como o item só retorna `0` ou `1`, `max(...,#3)=0` significa que as 3 últimas leituras foram `0` (serviço fora do ar). Exigir 3 falhas seguidas evita falsos positivos com uma oscilação isolada.
+
+![Configuração da trigger](prints/trigger-ssh-configuracao.png)
+
+![Expressão da trigger](prints/trigger-ssh-expressao.png)
+
+![Tags da trigger](prints/trigger-ssh-tags.png)
+
+![Trigger criada na lista do template](prints/trigger-ssh-lista.png)
