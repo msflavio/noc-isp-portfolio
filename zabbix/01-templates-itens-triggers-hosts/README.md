@@ -1,6 +1,6 @@
 # Templates, itens, triggers e hosts
 
-Monitoramento montado do zero no Zabbix: templates, itens, triggers, host, gráficos e macros.
+Monitoramento montado do zero no Zabbix: template, item, mapeamento de valor e trigger.
 
 | Item | O que foi feito | Evidência |
 |---|---|---|
@@ -85,7 +85,7 @@ Depois de criado, voltei ao item, selecionei o mapeamento no campo **Value mappi
 
 A trigger é o disparo/alerta gerado quando uma condição é atingida. Ela é criada no template com base em um item já existente. Enquanto o SSH estiver respondendo (`1`), nada acontece; quando falhar (`0`) de forma consecutiva, o Zabbix gera um problema com nível de severidade.
 
-Caminho: **Data collection > Templates > Status SSH > Triggers > Create trigger**.
+Caminho: **Data collection > Templates > Monitoramento do SSH > Triggers > Create trigger**.
 
 | Campo | Valor | Para que serve |
 |---|---|---|
@@ -97,7 +97,7 @@ Caminho: **Data collection > Templates > Status SSH > Triggers > Create trigger*
 | Enabled | Marcado | Mantém a trigger ativa |
 | Tags | `SSH` = `Down` | Etiqueta usada para filtrar e correlacionar eventos |
 
-A expressão usa a função `max` sobre as últimas 3 coletas (`#3` é o contador de valores consecutivos). Como o item só retorna `0` ou `1`, `max(...,#3)=0` significa que as 3 últimas leituras foram `0` (serviço fora do ar). Exigir 3 falhas seguidas evita falsos positivos com uma oscilação isolada.
+A expressão usa a função `max` sobre as últimas 3 coletas (`#3`). Em vez do nome do host, ela usa o nome do template (`Status SSH`), e não o nome visível. Como o item só retorna `0` ou `1`, `max(...,#3)=0` significa que as 3 últimas leituras foram `0` (serviço fora do ar). Exigir 3 falhas seguidas evita falsos positivos com uma oscilação isolada.
 
 ![Configuração da trigger](prints/trigger-ssh-configuracao.png)
 
