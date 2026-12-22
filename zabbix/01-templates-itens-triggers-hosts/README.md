@@ -1,6 +1,6 @@
 # Templates, itens, triggers e hosts
 
-Monitoramento montado do zero no Zabbix: template, item, mapeamento de valor e trigger.
+Monitoramento montado do zero no Zabbix: template, item, mapeamento de valor, trigger, host e validação do disparo.
 
 | Item | O que foi feito | Evidência |
 |---|---|---|
@@ -8,6 +8,8 @@ Monitoramento montado do zero no Zabbix: template, item, mapeamento de valor e t
 | Item | Criado o item que verifica se o serviço SSH responde | `prints/item-ssh-configuracao.png`, `prints/item-ssh-tags.png`, `prints/item-ssh-lista.png` |
 | Mapeamento de valor | Criado o mapeamento `0 = Down` e `1 = Up` e aplicado ao item | `prints/template-ssh-value-mapping.png`, `prints/item-ssh-mapeamento.png` |
 | Trigger | Criada a trigger que dispara quando o SSH fica inativo por 3 coletas consecutivas | `prints/trigger-ssh-configuracao.png`, `prints/trigger-ssh-expressao.png`, `prints/trigger-ssh-tags.png`, `prints/trigger-ssh-lista.png` |
+| Host | Criado o host `Linux Teste`, vinculado ao template e monitorado via Zabbix agent em `127.0.0.1:10050` | `prints/host-ssh-configuracao.png`, `prints/host-ssh-lista.png`, `prints/host-ssh-dados-recentes.png`, `prints/host-ssh-valores-recentes.png` |
+| Teste da trigger | Serviço SSH parado com `systemctl stop sshd` para validar o disparo após 3 coletas `0` e restaurado depois | `prints/host-ssh-simulacao-parada.png`, `prints/host-ssh-valores-down.png`, `prints/host-ssh-trigger-disparada.png`, `prints/host-ssh-detalhes-evento.png` |
 
 ## Template: monitoramento de SSH
 
@@ -97,7 +99,7 @@ Caminho: **Data collection > Templates > Monitoramento do SSH > Triggers > Creat
 | Enabled | Marcado | Mantém a trigger ativa |
 | Tags | `SSH` = `Down` | Etiqueta usada para filtrar e correlacionar eventos |
 
-A expressão usa a função `max` sobre as últimas 3 coletas (`#3`). Em vez do nome do host, ela usa o nome do template (`Status SSH`), e não o nome visível. Como o item só retorna `0` ou `1`, `max(...,#3)=0` significa que as 3 últimas leituras foram `0` (serviço fora do ar). Exigir 3 falhas seguidas evita falsos positivos com uma oscilação isolada.
+A expressão usa a função `max` sobre as últimas 3 coletas (`#3`). Na configuração do template ela aparece com o nome técnico (`Status SSH`); quando avaliada no evento do host, o Zabbix exibe no contexto do host (`Linux Teste`). Como o item só retorna `0` ou `1`, `max(...,#3)=0` significa que as 3 últimas leituras foram `0` (serviço fora do ar). Exigir 3 falhas seguidas evita falsos positivos com uma oscilação isolada.
 
 ![Configuração da trigger](prints/trigger-ssh-configuracao.png)
 
@@ -106,3 +108,58 @@ A expressão usa a função `max` sobre as últimas 3 coletas (`#3`). Em vez do 
 ![Tags da trigger](prints/trigger-ssh-tags.png)
 
 ![Trigger criada na lista do template](prints/trigger-ssh-lista.png)
+
+## Host: Linux Teste
+
+O host é o alvo monitorado. Para não depender de outra máquina, usei o próprio servidor Zabbix (`127.0.0.1`), que já tem o agente instalado e funcionando. Ao vincular o template `Monitoramento do SSH`, todos os itens e triggers criados nele passam a valer para este host automaticamente.
+
+Caminho: **Data collection > Hosts > Create host**.
+
+| Campo | Valor | Para que serve |
+|---|---|---|
+| Host name | `Linux Teste` | Nome técnico do host |
+| Visible name | `Linux Teste` | Nome exibido nas telas |
+| Templates | `Monitoramento do SSH` | Traz para o host os itens e triggers do template |
+| Host groups | `Linux servers` | Grupo obrigatório para organizar o host |
+| Interfaces | Agent — IP `127.0.0.1`, porta `10050` | Como o Zabbix coleta os dados (via agente, no próprio localhost) |
+| Monitored by | `Server` | Quem faz a coleta |
+| Enabled | Marcado | Host ativo para monitoramento |
+
+![Configuração do host](prints/host-ssh-configuracao.png)
+
+Depois de alguns minutos o host fica disponível (ícone `ZBX` verde) e os dados começam a chegar. A tag `Serviços de Rede: SSH` aparece herdada do template.
+
+![Host na lista, habilitado e disponível](prints/host-ssh-lista.png)
+
+Em **Monitoring > Latest data**, filtrado por `Linux Teste`, o item `Processo ssh` aparece com a última checagem recente e o valor `Up (1)`, mostrando o mapeamento de valor em ação.
+
+![Dados recentes do item Processo ssh](prints/host-ssh-dados-recentes.png)
+
+Ao abrir o gráfico/valores recentes do item, dá para ver as leituras a cada 10 segundos, todas como `Up (1)`, confirmando que a coleta e o mapeamento estão funcionando.
+
+![Valores recentes do item Processo ssh](prints/host-ssh-valores-recentes.png)
+
+## Teste da trigger
+
+Para validar a trigger, parei o serviço SSH no host monitorado com `systemctl stop sshd` (cuidado: se a sessão for via SSH, a conexão cai). A cada 10s o item retorna `0`/`Down`; após 3 coletas consecutivas com `0`, a trigger dispara.
+
+![Simulação de parada do serviço SSH](prints/host-ssh-simulacao-parada.png)
+
+Com o serviço parado, o histórico do item passa a mostrar `Down (0)`.
+
+![Valores recentes do item durante a queda do SSH](prints/host-ssh-valores-down.png)
+
+Em **Monitoring > Problems** (e no dashboard **Global view**), o problema aparece com o nome `O serviço do SSH está inativo em Linux Teste`, severidade `Average`, duração e as tags `Serviços de Rede: SSH` e `SSH: Down`.
+
+![Trigger disparada no dashboard](prints/host-ssh-trigger-disparada.png)
+
+Ao abrir o evento, a tela **Event details** mostra:
+
+- **Trigger details:** host `Linux Teste`, severidade `Average`, expressão `max(/Linux Teste/net.tcp.service[ssh],#3)=0`, `Allow manual close: Yes`, `Enabled: Yes`.
+- **Event details:** `Operational data: Down (0)`, `Acknowledged: No`, tags `Serviços de Rede: SSH` e `SSH: Down`, `Rank: Cause`.
+- **Actions:** nenhuma ação configurada ainda (sem envio de e-mail/Telegram nesta etapa).
+- **Event list:** status `PROBLEM` com duração crescente.
+
+![Detalhes do evento da trigger](prints/host-ssh-detalhes-evento.png)
+
+Depois do teste, restaurei o serviço com `systemctl start sshd`; as coletas voltam a retornar `1`/`Up` e o problema é encerrado.
